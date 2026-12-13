@@ -1,0 +1,184 @@
+{
+  "challenge": "Build Gasless on Pharos — Track 1 (Custom willPay Policy Contract)",
+  "mode": "anvil",
+  "transport": "direct",
+  "transportNote": "direct willPay calls submitted by each sender (msg.sender == ctx.sender); proves POLICY logic on a live chain, NOT a gasless (0x53) tx",
+  "chainId": 31337,
+  "rpc": "http://127.0.0.1:8545",
+  "policy": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+  "target": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+  "target2": "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9",
+  "operator": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "senderA": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "senderB": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+  "startedAt": "2026-12-11T07:36:33.714Z",
+  "estimate": {
+    "plannedSponsoredGas": "390000",
+    "policyBudget": 16000000,
+    "reserveGas": "100000",
+    "accountQuotaGas": null,
+    "verdict": "OK"
+  },
+  "scenarios": [
+    {
+      "id": "S1",
+      "name": "Control tx (B, self-paid)",
+      "expected": "Direct submit(5) from B succeeds; B balance decreases by exactly gasUsed*gasPrice; policy usage(B)==0; target state changes.",
+      "actual": "status=1, B paid 0.000114708595109502 ETH, usage(B) unchanged",
+      "pass": true,
+      "txHash": "0x3f8472c1d789736948b01bfb2bd9beccd0e0f36b2ffdbdaaa5fb8b8c237a5b51",
+      "reasonCode": null,
+      "balancesBefore": {
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "10000000000000000000000"
+      },
+      "balancesAfter": {
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "9999999885291404890498",
+        "transportCostWei": "114708595109502"
+      },
+      "notes": [],
+      "controlTxGasUsed": "67218"
+    },
+    {
+      "id": "S2",
+      "name": "Gasless within quota (A)",
+      "expected": "willPay approves; A pays only direct-transport gas; SponsorshipApproved emitted with amount=gasLimit*maxFeePerGas; quotas decrease by exactly 50,000.",
+      "actual": "approved, A delta 0, usage(A)=50,000",
+      "pass": true,
+      "txHash": "0x2dc66e7ef46daa0ad89763c9d3aeb6fb477cb18247a7d759e7b79a3dcb615f00",
+      "reasonCode": 0,
+      "balancesBefore": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "10000000000000000000000"
+      },
+      "balancesAfter": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "9999999804547902843340"
+      },
+      "notes": [],
+      "gasUsed": "120754",
+      "transportByAddr": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "195452097156660"
+      }
+    },
+    {
+      "id": "S4",
+      "name": "Per-tx cap bracket (B)",
+      "expected": "Cap lowered to 60,000: 59,999 approved, 60,000 approved, 60,001 denied with PER_TX_GAS_CAP_EXCEEDED; usage(B) == 119,999; cap restored to 150,000.",
+      "actual": "59,999 + 60,000 approved; 60,001 denied (cap); usage(B)=119,999",
+      "pass": true,
+      "txHash": "0xb2ff64aca0a8227ba1efcf6c756155aec6972d99685d78422c54e3179a69260c",
+      "reasonCode": 3,
+      "balancesBefore": {
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "9999999885291404890498"
+      },
+      "balancesAfter": {
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "9999999580888377128328"
+      },
+      "notes": [],
+      "gasUsed": "212174",
+      "transportByAddr": {
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "304403027762170"
+      }
+    },
+    {
+      "id": "S5",
+      "name": "Allowlist two directions + admin add (A)",
+      "expected": "Same target + wrong selector denied; other target + right selector denied; after admin adds otherTarget, the same tx succeeds; usage(A) grows only by the approved 10,000; A pays only transport gas.",
+      "actual": "both directions denied, then approved after admin-add; usage(A) +10,000",
+      "pass": true,
+      "txHash": "0xfaf451f1a0ff7a45277fafcec9d0eb93423ebc48ae7f218851a4ce62d004b883",
+      "reasonCode": 4,
+      "balancesBefore": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "9999999804547902843340"
+      },
+      "balancesAfter": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "9999999623985033334521"
+      },
+      "notes": [],
+      "gasUsed": "147260",
+      "transportByAddr": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "180562869508819"
+      }
+    },
+    {
+      "id": "S7",
+      "name": "Micro-pool live, 3-4 senders x rounds (A+B)",
+      "expected": "A+B alternate 20,000 x 3 rounds (120,000 total): per-sender usage sums == global delta; no double-counting; totals asserted, NOT timing/order; A+B pay only transport gas.",
+      "actual": "6 approved, per-sender +60,000/+60,000, global +120,000",
+      "pass": true,
+      "txHash": "0x74cedde3fea85b05c1a7e6a0567e7161ad630b7948eb6058d912864f5486cd9f",
+      "reasonCode": null,
+      "balancesBefore": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "9999999623985033334521",
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "9999999580888377128328"
+      },
+      "balancesAfter": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "9999999388434112110091",
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "9999999348753123177498"
+      },
+      "notes": [
+        "tx hashes (6): 0x74cedde3fea85b05c1a7e6a0567e7161ad630b7948eb6058d912864f5486cd9f, 0x3bdddaa4055deac5d113fa88e88b709589002ad7588e35903047c54e01e69b19, 0x1e38a089fa9e03191d73931d31cb0c5e93afb425f104bc572f58590511f9a226, 0xcb1ca3f31e33e69a65a2cd2e72df3deafbd46e4c49b73b04e05c9a7c575560a5, 0xed0672642ba0ab3aa8e12fb5dcfad3ef4040be0f0f88cb7703197f50d52a78ab, 0xe3547fcba55a931c6edc5418c72ce91feec026bd35c0b13942c981a1fc283fa1",
+        "Live run uses the senders available (A+B); the Foundry test is the concurrency proof (8 senders). Extra activated senders can be added via env in future runs."
+      ],
+      "gasUsed": "417412",
+      "transportByAddr": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "235550921224430",
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "232135253950830"
+      }
+    },
+    {
+      "id": "S3",
+      "name": "Daily quota bracket + fresh sender",
+      "expected": "A drains to exactly 0 (79,999 + 1 after 60,000 used); next 1-gas denied with DAILY_GAS_QUOTA_EXCEEDED (usage unchanged); same 1-gas call from B (fresh quota) SUCCEEDS; A+B pay only transport gas.",
+      "actual": "A drained to exactly 0, next 1-gas denied; B fresh-sender 1-gas approved",
+      "pass": true,
+      "txHash": "0x321dce4691b66d0c0b307de5476af9f763bec803fe3aadde47419c502beb5407",
+      "reasonCode": 2,
+      "balancesBefore": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "9999999388434112110091",
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "9999999348753123177498"
+      },
+      "balancesAfter": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "9999999191653669856299",
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "9999999275799116809134"
+      },
+      "notes": [],
+      "gasUsed": "254103",
+      "transportByAddr": {
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8": "196780442253792",
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "72954006368364"
+      }
+    },
+    {
+      "id": "S6",
+      "name": "App revert consumes quota + fee-rule pair (B)",
+      "expected": "willPay approves 10,000 for submit(0); usage(B) grows by 10,000 even though the app call reverts; the revert tx still costs gas; paired with S3 (denial consumes 0) this proves the fee rule both ways.",
+      "actual": "approved 10,000, submit(0) reverted, usage(B)=190,000, revert cost gas",
+      "pass": true,
+      "txHash": "0xfa83a21407cd121c063e27c3e3422581059c475549cf3cdb53eac249aa706099",
+      "reasonCode": null,
+      "balancesBefore": {
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "9999999275799116809134"
+      },
+      "balancesAfter": {
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "9999999180909397425504"
+      },
+      "notes": [
+        "Fee rule, side A (this scenario): approval-then-revert consumes quota. Side B (S3): willPay denial consumes 0. Together they prove the Notion fee rule both ways.",
+        "In direct transport the revert tx is paid by B; in the real 0x53 flow the same gas is billed to the sponsor (payer)."
+      ],
+      "gasUsed": "69570",
+      "transportByAddr": {
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC": "72584424757890"
+      },
+      "revertTxGasUsed": "21490"
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 0,
+    "totalSponsoredGasLimit": "390000",
+    "usageA": "200000",
+    "usageB": "190000",
+    "reserveRemainingVsPolicyBudget": "15610000",
+    "finishedAt": "2026-12-11T07:36:37.139Z"
+  }
+}
