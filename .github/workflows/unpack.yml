@@ -42,9 +42,9 @@ jobs:
             fi
           done
           rm -rf .unpack-tmp "$ZIP"
-          find . -path ./.git -prune -o -type d -name node_modules -prune -exec rm -rf {} + 2>/dev/null || true
-          find . -path ./.git -prune -o -type f \( -name '.env' -o -name '.env.*' \) -not -name '.env.example' -not -name '.env.sample' -not -name '.env.template' -print -delete
-          find . -path ./.git -prune -o -type f \( -name '*.key' -o -name 'credentials' -o -name 'credentials.json' -o -name '.DS_Store' \) -print -delete
+          find . -not -path './.git/*' -type d -name node_modules -prune -exec rm -rf {} + 2>/dev/null || true
+          find . -not -path './.git/*' -type f \( -name '.env' -o -name '.env.*' \) -not -name '.env.example' -not -name '.env.sample' -not -name '.env.template' -print -exec rm -f {} +
+          find . -not -path './.git/*' -type f \( -name '*.key' -o -name 'credentials' -o -name 'credentials.json' -o -name '.DS_Store' \) -print -exec rm -f {} +
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
